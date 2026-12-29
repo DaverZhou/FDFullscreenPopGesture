@@ -1,84 +1,73 @@
 # FDFullscreenPopGesture
-A UINavigationController category that enables fullscreen swipe-to-pop on iOS 15 and later.
 
-# Overview
+为 UIKit 的 `UINavigationController` 提供全屏交互式侧滑返回，支持 **iOS 15.0+**，可在 Swift 和 Objective-C 项目中使用。将库链接到 App target 后，符合条件的导航栈会自动启用手势。
 
-![snapshot](https://raw.githubusercontent.com/forkingdog/FDFullscreenPopGesture/master/Snapshots/snapshot0.gif)
+![全屏侧滑返回演示](Snapshots/snapshot0.gif)
 
-这个扩展来自 @J_雨 同学的这个很天才的思路，他的文章地址：[http://www.jianshu.com/p/d39f7d22db6c](http://www.jianshu.com/p/d39f7d22db6c)
+## 安装
 
-# Usage
+### Swift Package Manager
 
-Link the library to your app target to enable fullscreen pop automatically on navigation controllers. You can also add the two library files directly to your target.
+在 Xcode 中选择 **File → Add Package Dependencies**，使用 [DaverZhou/FDFullscreenPopGesture](https://github.com/DaverZhou/FDFullscreenPopGesture.git)。将依赖规则选为 **Branch → master**，然后把 **FDFullscreenPopGesture** 产品加入 App target。使用本地 checkout 时，可以选 **Add Local** 并指定仓库根目录。
 
-To disable this pop gesture of a navigation controller:  
+如果需要在代码中配置手势或导航栏，先导入模块。
 
-``` objc
-navigationController.fd_fullscreenPopGestureRecognizer.enabled = NO;
-```
-
-To disable this pop gesture of a view controller:  
-
-``` objc
-viewController.fd_interactivePopDisabled = YES;
-```
-
-To limit where a return swipe can start, set `fd_interactivePopMaxAllowedInitialDistanceToLeftEdge` in points. The limit is measured from the leading edge in the navigation controller's layout direction. The default value of `0` allows swipes to start anywhere.
-
-The library leaves UIKit's gestures in place if it cannot install the fullscreen gesture. In that case UIKit controls whether its gestures can begin.
-
-# View Controller Based Navigation Bar Appearance
-
-The library manages navigation bar visibility during pushes and pops. It reads each view controller's `fd_prefersNavigationBarHidden` setting.
-
-- with bar -> without bar
-- without bar -> with bar
-- without bar -> without bar
-
-![snapshot with bar states](https://raw.githubusercontent.com/forkingdog/FDFullscreenPopGesture/master/Snapshots/snapshot1.gif)
-
-To hide the navigation bar for a particular view controller:
-
-``` objc
-- (void)viewDidLoad {
-    [super viewDidLoad];
-    self.fd_prefersNavigationBarHidden = YES;
-}
-```
-
-The default is **NO**. Set `navigationController.fd_viewControllerBasedNavigationBarAppearanceEnabled = NO` before displaying the navigation controller if your app manages the bar itself.
-
-# View Controller With ScrollView
-
-For horizontal paging, let the scroll view pan take priority until it reaches its leading boundary. At that boundary, let the fullscreen pop gesture take priority. The [demo scroll view](FDFullscreenPopGestureDemo/FDFullscreenPopGestureDemo/FDDemoScrollView.m) identifies the pop gesture using `fd_fullscreenPopGestureRecognizer` and accounts for adjusted content insets and right-to-left layouts.
-
-# Installation
-
-## Swift Package Manager
-
-In Xcode, choose **File → Add Package Dependencies**, enter the [fork repository URL](https://github.com/DaverZhou/FDFullscreenPopGesture.git), and select a branch or tag that contains `Package.swift`. Add the `FDFullscreenPopGesture` product to your **app target**. To use a local checkout, choose **Add Local** and select the repository root.
-
-Fullscreen pop is enabled automatically when the library is linked. To access its settings, import the module in Swift or Objective-C.
+Swift
 
 ```swift
 import FDFullscreenPopGesture
 ```
 
+Objective-C
+
 ```objc
 @import FDFullscreenPopGesture;
 ```
 
-## CocoaPods
+### CocoaPods
 
-Use CocoaPods with a local checkout of this fork:
+在 Podfile 中指定此 fork 的仓库和分支。
 
-``` ruby
-pod 'FDFullscreenPopGesture', :path => '../FDFullscreenPopGesture'
+```ruby
+pod 'FDFullscreenPopGesture',
+    :git => 'https://github.com/DaverZhou/FDFullscreenPopGesture.git',
+    :branch => 'master'
 ```
-# Release Notes
 
-**1.1** - View controller based navigation bar appearance and transition.  
-**1.0** - Fullscreen pop gesture.  
+本地开发时也可以使用 `:path => '../FDFullscreenPopGesture'`。手动集成时，将 [库源码目录](FDFullscreenPopGesture/) 中的 `.h` 和 `.m` 文件加入 App target。
 
-# License  
-MIT
+## 全屏返回
+
+手势从布局的起始方向向结束方向滑动，横向位移需要大于纵向位移。根页面和导航转场进行期间不会触发库的全屏返回手势。起滑距离按手指最初的触点计算，在从左到右的布局中从左边缘量起，在 RTL 布局中从右边缘量起。
+
+| 配置 | 作用 |
+| --- | --- |
+| `navigationController.fd_fullscreenPopGestureRecognizer.enabled = false` | 关闭该导航控制器的全屏返回手势。 |
+| `viewController.fd_interactivePopDisabled = true` | 关闭当前页面的全屏返回手势。 |
+| `viewController.fd_interactivePopMaxAllowedInitialDistanceToLeftEdge = 80` | 仅允许从距离起始边缘 80 pt 以内起滑。默认值 `0` 表示不限距离。 |
+
+全屏手势通过 UIKit 的私有转场处理器驱动返回动画。如果无法安装，库会保留 UIKit 原有手势，是否允许返回由 UIKit 决定。
+
+## 导航栏显隐
+
+导航控制器默认按栈顶页面的 `fd_prefersNavigationBarHidden` 设置管理导航栏，默认显示。要隐藏某个页面的导航栏，在页面显示前设置该属性，例如在 `viewDidLoad()` 中设置。
+
+```swift
+fd_prefersNavigationBarHidden = true
+```
+
+交互返回完成或取消后，库会按最终栈顶页面的配置恢复导航栏显隐。如果 App 自己控制导航栏，可以在显示导航控制器之前关闭库的托管。
+
+```swift
+navigationController.fd_viewControllerBasedNavigationBarAppearanceEnabled = false
+```
+
+## 横向滚动与 Demo
+
+横向分页可以先让滚动视图处理手势，直到内容到达起始边界，再把下一次返回方向的滑动交给全屏返回。示例通过公开的 `fd_fullscreenPopGestureRecognizer` 识别返回手势，计算边界时考虑 `adjustedContentInset` 和 RTL 布局。 [FDDemoScrollView.m](FDFullscreenPopGestureDemo/FDFullscreenPopGestureDemo/FDDemoScrollView.m)
+
+打开 Demo 工程并运行，可以体验带导航栏的页面、隐藏导航栏的页面和横向滚动页面。 [FDFullscreenPopGestureDemo.xcodeproj](FDFullscreenPopGestureDemo/FDFullscreenPopGestureDemo.xcodeproj)
+
+## 来源与许可
+
+本仓库基于 [forkingdog/FDFullscreenPopGesture](https://github.com/forkingdog/FDFullscreenPopGesture)。原始实现思路来自 [@J_雨](https://www.jianshu.com/p/d39f7d22db6c)。项目采用 [MIT 许可证](LICENSE)。
