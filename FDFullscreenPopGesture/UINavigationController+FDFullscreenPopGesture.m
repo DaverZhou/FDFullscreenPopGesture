@@ -23,6 +23,25 @@
 #import "UINavigationController+FDFullscreenPopGesture.h"
 #import <objc/runtime.h>
 
+static void FDSwizzleInstanceMethod(Class cls, SEL original, SEL replacement)
+{
+    Method originalMethod = class_getInstanceMethod(cls, original);
+    Method replacementMethod = class_getInstanceMethod(cls, replacement);
+    if (class_addMethod(cls, original, method_getImplementation(replacementMethod),
+                        method_getTypeEncoding(replacementMethod))) {
+        class_replaceMethod(cls, replacement, method_getImplementation(originalMethod),
+                            method_getTypeEncoding(originalMethod));
+    } else {
+        method_exchangeImplementations(originalMethod, replacementMethod);
+    }
+}
+
+@interface UINavigationController (FDFullscreenPopGesturePrivate)
+
+- (void)fd_installFullscreenPopGestureIfNeeded;
+
+@end
+
 @interface _FDFullscreenPopGestureRecognizerDelegate : NSObject <UIGestureRecognizerDelegate>
 
 @property (nonatomic, weak) UINavigationController *navigationController;
@@ -33,47 +52,30 @@
 
 - (BOOL)gestureRecognizerShouldBegin:(UIPanGestureRecognizer *)gestureRecognizer
 {
-    // Ignore when no view controller is pushed into the navigation stack.
-    if (self.navigationController.viewControllers.count <= 1) {
-        return NO;
-    }
-    
-    // Ignore when the active view controller doesn't allow interactive pop.
-    UIViewController *topViewController = self.navigationController.viewControllers.lastObject;
-    if (topViewController.fd_interactivePopDisabled) {
-        return NO;
-    }
-    
-    // Ignore when the beginning location is beyond max allowed initial distance to left edge.
-    CGPoint beginningLocation = [gestureRecognizer locationInView:gestureRecognizer.view];
-    CGFloat maxAllowedInitialDistance = topViewController.fd_interactivePopMaxAllowedInitialDistanceToLeftEdge;
-    if (maxAllowedInitialDistance > 0 && beginningLocation.x > maxAllowedInitialDistance) {
+    UINavigationController *navigationController = self.navigationController;
+    UIViewController *topViewController = navigationController.topViewController;
+    if (navigationController.viewControllers.count < 2 || topViewController.fd_interactivePopDisabled ||
+        navigationController.transitionCoordinator) {
         return NO;
     }
 
-    // Ignore pan gesture when the navigation controller is currently in transition.
-    if ([[self.navigationController valueForKey:@"_isTransitioning"] boolValue]) {
+    UIView *hostView = gestureRecognizer.view;
+    BOOL rightToLeft = hostView.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    CGPoint translation = [gestureRecognizer translationInView:hostView];
+    CGFloat forwardTranslation = rightToLeft ? -translation.x : translation.x;
+    if (forwardTranslation <= fabs(translation.y)) {
         return NO;
     }
-    
-    // Prevent calling the handler when the gesture begins in an opposite direction.
-    CGPoint translation = [gestureRecognizer translationInView:gestureRecognizer.view];
-    BOOL isLeftToRight = [UIApplication sharedApplication].userInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionLeftToRight;
-    CGFloat multiplier = isLeftToRight ? 1 : - 1;
-    if ((translation.x * multiplier) <= 0) {
-        return NO;
+
+    CGFloat limit = topViewController.fd_interactivePopMaxAllowedInitialDistanceToLeftEdge;
+    if (limit > 0) {
+        CGFloat initialX = [gestureRecognizer locationInView:hostView].x - translation.x;
+        CGRect bounds = hostView.bounds;
+        CGFloat distance = rightToLeft ? CGRectGetMaxX(bounds) - initialX : initialX - CGRectGetMinX(bounds);
+        return distance <= limit;
     }
-    
     return YES;
 }
-
-@end
-
-typedef void (^_FDViewControllerWillAppearInjectBlock)(UIViewController *viewController, BOOL animated);
-
-@interface UIViewController (FDFullscreenPopGesturePrivate)
-
-@property (nonatomic, copy) _FDViewControllerWillAppearInjectBlock fd_willAppearInjectBlock;
 
 @end
 
@@ -81,126 +83,121 @@ typedef void (^_FDViewControllerWillAppearInjectBlock)(UIViewController *viewCon
 
 + (void)load
 {
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        Method viewWillAppear_originalMethod = class_getInstanceMethod(self, @selector(viewWillAppear:));
-        Method viewWillAppear_swizzledMethod = class_getInstanceMethod(self, @selector(fd_viewWillAppear:));
-        method_exchangeImplementations(viewWillAppear_originalMethod, viewWillAppear_swizzledMethod);
-    
-        Method viewWillDisappear_originalMethod = class_getInstanceMethod(self, @selector(viewWillDisappear:));
-        Method viewWillDisappear_swizzledMethod = class_getInstanceMethod(self, @selector(fd_viewWillDisappear:));
-        method_exchangeImplementations(viewWillDisappear_originalMethod, viewWillDisappear_swizzledMethod);
-    });
+    FDSwizzleInstanceMethod(self, @selector(viewWillAppear:), @selector(fd_viewWillAppear:));
 }
 
 - (void)fd_viewWillAppear:(BOOL)animated
 {
-    // Forward to primary implementation.
     [self fd_viewWillAppear:animated];
-    
-    if (self.fd_willAppearInjectBlock) {
-        self.fd_willAppearInjectBlock(self, animated);
+
+    UINavigationController *navigationController = self.navigationController;
+    if (navigationController.topViewController != self) {
+        return;
+    }
+
+    [navigationController fd_installFullscreenPopGestureIfNeeded];
+    if (!navigationController.fd_viewControllerBasedNavigationBarAppearanceEnabled) {
+        return;
+    }
+
+    [navigationController setNavigationBarHidden:self.fd_prefersNavigationBarHidden animated:animated];
+
+    id<UIViewControllerTransitionCoordinator> coordinator = navigationController.transitionCoordinator;
+    if (coordinator.initiallyInteractive && [coordinator viewControllerForKey:UITransitionContextToViewControllerKey] == self) {
+        __weak UINavigationController *weakNavigationController = navigationController;
+        [coordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+            UINavigationController *navigationController = weakNavigationController;
+            UIViewController *topViewController = navigationController.topViewController;
+            if (topViewController && navigationController.fd_viewControllerBasedNavigationBarAppearanceEnabled) {
+                [navigationController setNavigationBarHidden:topViewController.fd_prefersNavigationBarHidden animated:NO];
+            }
+        }];
     }
 }
 
-- (void)fd_viewWillDisappear:(BOOL)animated
-{
-    // Forward to primary implementation.
-    [self fd_viewWillDisappear:animated];
-    
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        UIViewController *viewController = self.navigationController.viewControllers.lastObject;
-        if (viewController && !viewController.fd_prefersNavigationBarHidden) {
-            [self.navigationController setNavigationBarHidden:NO animated:NO];
-        }
-    });
-}
-
-- (_FDViewControllerWillAppearInjectBlock)fd_willAppearInjectBlock
-{
-    return objc_getAssociatedObject(self, _cmd);
-}
-
-- (void)setFd_willAppearInjectBlock:(_FDViewControllerWillAppearInjectBlock)block
-{
-    objc_setAssociatedObject(self, @selector(fd_willAppearInjectBlock), block, OBJC_ASSOCIATION_COPY_NONATOMIC);
-}
-
 @end
+
+static id FDNavigationTransitionTarget(UIGestureRecognizer *edgeGesture, SEL action)
+{
+    @try {
+        // UIKit does not expose the legacy edge gesture's transition target.
+        NSArray *targets = [edgeGesture valueForKey:@"targets"];
+        if ([targets isKindOfClass:NSArray.class]) {
+            for (id targetEntry in targets) {
+                id target = [targetEntry valueForKey:@"target"];
+                if ([target respondsToSelector:action]) {
+                    return target;
+                }
+            }
+        }
+    } @catch (NSException *exception) {
+        if (![exception.name isEqualToString:NSUndefinedKeyException]) {
+            @throw;
+        }
+    }
+    return nil;
+}
 
 @implementation UINavigationController (FDFullscreenPopGesture)
 
 + (void)load
 {
-    // Inject "-pushViewController:animated:"
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        Class class = [self class];
-        
-        SEL originalSelector = @selector(pushViewController:animated:);
-        SEL swizzledSelector = @selector(fd_pushViewController:animated:);
-        
-        Method originalMethod = class_getInstanceMethod(class, originalSelector);
-        Method swizzledMethod = class_getInstanceMethod(class, swizzledSelector);
-        
-        BOOL success = class_addMethod(class, originalSelector, method_getImplementation(swizzledMethod), method_getTypeEncoding(swizzledMethod));
-        if (success) {
-            class_replaceMethod(class, swizzledSelector, method_getImplementation(originalMethod), method_getTypeEncoding(originalMethod));
-        } else {
-            method_exchangeImplementations(originalMethod, swizzledMethod);
-        }
-    });
+    FDSwizzleInstanceMethod(self, @selector(pushViewController:animated:), @selector(fd_pushViewController:animated:));
+    FDSwizzleInstanceMethod(self, @selector(setViewControllers:animated:), @selector(fd_setViewControllers:animated:));
 }
 
 - (void)fd_pushViewController:(UIViewController *)viewController animated:(BOOL)animated
 {
-    if (![self.interactivePopGestureRecognizer.view.gestureRecognizers containsObject:self.fd_fullscreenPopGestureRecognizer]) {
-        
-        // Add our own gesture recognizer to where the onboard screen edge pan gesture recognizer is attached to.
-        [self.interactivePopGestureRecognizer.view addGestureRecognizer:self.fd_fullscreenPopGestureRecognizer];
-        
-        // Forward the gesture events to the private handler of the onboard gesture recognizer.
-        NSArray *internalTargets = [self.interactivePopGestureRecognizer valueForKey:@"targets"];
-        id internalTarget = [internalTargets.firstObject valueForKey:@"target"];
-        SEL internalAction = NSSelectorFromString(@"handleNavigationTransition:");
-        self.fd_fullscreenPopGestureRecognizer.delegate = self.fd_popGestureRecognizerDelegate;
-        [self.fd_fullscreenPopGestureRecognizer addTarget:internalTarget action:internalAction];
-        
-        // Disable the onboard gesture recognizer.
-        self.interactivePopGestureRecognizer.enabled = NO;
-    }
-    
-    // Handle perferred navigation bar appearance.
-    [self fd_setupViewControllerBasedNavigationBarAppearanceIfNeeded:viewController];
-    
-    // Forward to primary implementation.
     if (![self.viewControllers containsObject:viewController]) {
         [self fd_pushViewController:viewController animated:animated];
+        [self fd_installFullscreenPopGestureIfNeeded];
     }
 }
 
-- (void)fd_setupViewControllerBasedNavigationBarAppearanceIfNeeded:(UIViewController *)appearingViewController
+- (void)fd_setViewControllers:(NSArray<UIViewController *> *)viewControllers animated:(BOOL)animated
 {
-    if (!self.fd_viewControllerBasedNavigationBarAppearanceEnabled) {
+    [self fd_setViewControllers:viewControllers animated:animated];
+    [self fd_installFullscreenPopGestureIfNeeded];
+}
+
+- (void)fd_installFullscreenPopGestureIfNeeded
+{
+    if (!self.isViewLoaded || self.viewControllers.count < 2) {
         return;
     }
-    
-    __weak typeof(self) weakSelf = self;
-    _FDViewControllerWillAppearInjectBlock block = ^(UIViewController *viewController, BOOL animated) {
-        __strong typeof(weakSelf) strongSelf = weakSelf;
-        if (strongSelf) {
-            [strongSelf setNavigationBarHidden:viewController.fd_prefersNavigationBarHidden animated:animated];
-        }
-    };
-    
-    // Setup will appear inject block to appearing view controller.
-    // Setup disappearing view controller as well, because not every view controller is added into
-    // stack by pushing, maybe by "-setViewControllers:".
-    appearingViewController.fd_willAppearInjectBlock = block;
-    UIViewController *disappearingViewController = self.viewControllers.lastObject;
-    if (disappearingViewController && !disappearingViewController.fd_willAppearInjectBlock) {
-        disappearingViewController.fd_willAppearInjectBlock = block;
+
+    UIGestureRecognizer *edgeGesture = self.interactivePopGestureRecognizer;
+    UIView *hostView = edgeGesture.view;
+    if (!hostView) {
+        return;
     }
+
+    UIPanGestureRecognizer *panGesture = self.fd_fullscreenPopGestureRecognizer;
+    BOOL installed = [objc_getAssociatedObject(panGesture, _cmd) boolValue];
+    if (!installed || panGesture.view != hostView) {
+        SEL action = NSSelectorFromString(@"handleNavigationTransition:");
+        id target = FDNavigationTransitionTarget(edgeGesture, action);
+        if (!target) {
+            return;
+        }
+
+        [panGesture removeTarget:nil action:action];
+        [panGesture addTarget:target action:action];
+        if (!installed) {
+            panGesture.delegate = self.fd_popGestureRecognizerDelegate;
+            objc_setAssociatedObject(panGesture, _cmd, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        if (panGesture.view != hostView) {
+            [hostView addGestureRecognizer:panGesture];
+        }
+    }
+
+    edgeGesture.enabled = NO;
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
+    if (@available(iOS 26.0, *)) {
+        self.interactiveContentPopGestureRecognizer.enabled = NO;
+    }
+#endif
 }
 
 - (_FDFullscreenPopGestureRecognizerDelegate *)fd_popGestureRecognizerDelegate
@@ -231,12 +228,8 @@ typedef void (^_FDViewControllerWillAppearInjectBlock)(UIViewController *viewCon
 
 - (BOOL)fd_viewControllerBasedNavigationBarAppearanceEnabled
 {
-    NSNumber *number = objc_getAssociatedObject(self, _cmd);
-    if (number) {
-        return number.boolValue;
-    }
-    self.fd_viewControllerBasedNavigationBarAppearanceEnabled = YES;
-    return YES;
+    NSNumber *enabled = objc_getAssociatedObject(self, _cmd);
+    return enabled ? enabled.boolValue : YES;
 }
 
 - (void)setFd_viewControllerBasedNavigationBarAppearanceEnabled:(BOOL)enabled

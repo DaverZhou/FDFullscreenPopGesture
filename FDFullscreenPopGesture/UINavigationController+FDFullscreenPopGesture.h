@@ -23,7 +23,7 @@
 #import <UIKit/UIKit.h>
 
 /// "UINavigation+FDFullscreenPopGesture" extends UINavigationController's swipe-
-/// to-pop behavior in iOS 7+ by supporting fullscreen pan gesture. Instead of
+/// to-pop behavior in iOS 15+ by supporting fullscreen pan gesture. Instead of
 /// screen edge, you can now swipe from any place on the screen and the onboard
 /// interactive pop transition works seamlessly.
 ///
@@ -55,7 +55,7 @@
 /// Default to NO, bars are more likely to show.
 @property (nonatomic, assign) BOOL fd_prefersNavigationBarHidden;
 
-/// Max allowed initial distance to left edge when you begin the interactive pop
+/// Max allowed initial distance to the leading edge when you begin the interactive pop
 /// gesture. 0 by default, which means it will ignore this limit.
 @property (nonatomic, assign) CGFloat fd_interactivePopMaxAllowedInitialDistanceToLeftEdge;
 

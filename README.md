@@ -1,5 +1,5 @@
 # FDFullscreenPopGesture
-An UINavigationController's category to enable fullscreen pop gesture in an iOS7+ system style with AOP.
+A UINavigationController category that enables fullscreen swipe-to-pop on iOS 15 and later.
 
 # Overview
 
@@ -9,7 +9,7 @@ An UINavigationController's category to enable fullscreen pop gesture in an iOS7
 
 # Usage
 
-**AOP**, just add 2 files and **no need** for any setups, all navigation controllers will be able to use fullscreen pop gesture automatically.  
+Add the two library files to your target to enable fullscreen pop automatically on navigation controllers.
 
 To disable this pop gesture of a navigation controller:  
 
@@ -23,11 +23,13 @@ To disable this pop gesture of a view controller:
 viewController.fd_interactivePopDisabled = YES;
 ```
 
-Require at least iOS **7.0**.
+To limit where a return swipe can start, set `fd_interactivePopMaxAllowedInitialDistanceToLeftEdge` in points. The limit is measured from the leading edge in the navigation controller's layout direction. The default value of `0` allows swipes to start anywhere.
+
+The library leaves UIKit's gestures in place if it cannot install the fullscreen gesture. In that case UIKit controls whether its gestures can begin.
 
 # View Controller Based Navigation Bar Appearance
 
-It handles navigation bar transition properly when using fullscreen gesture to push or pop a view controller:  
+The library manages navigation bar visibility during pushes and pops. It reads each view controller's `fd_prefersNavigationBarHidden` setting.
 
 - with bar -> without bar
 - without bar -> with bar
@@ -35,38 +37,27 @@ It handles navigation bar transition properly when using fullscreen gesture to p
 
 ![snapshot with bar states](https://raw.githubusercontent.com/forkingdog/FDFullscreenPopGesture/master/Snapshots/snapshot1.gif)
 
-This opmiziation is enabled by default, from now on you don't need to call **UINavigationController**'s `-setNavigationBarHidden:animated:` method, instead, use view controller's specific API to hide its bar:  
+To hide the navigation bar for a particular view controller:
 
 ``` objc
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.fd_prefersNavigationBarHidden = NO;
+    self.fd_prefersNavigationBarHidden = YES;
 }
 ```
 
-And this property is **NO** by default.
+The default is **NO**. Set `navigationController.fd_viewControllerBasedNavigationBarAppearanceEnabled = NO` before displaying the navigation controller if your app manages the bar itself.
 
 # View Controller With ScrollView
 
-If you want to use fullscreen pop gesture in ViewController with scrollView or subclass of scrollView , you should customize the scrollView or subclass of scrollView and overload the `gestureRecognizer:shouldRecognizeSimultaneouslyWithGestureRecognizer:` method . like this:
-
-``` objc
-- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
-    if (self.contentOffset.x <= 0) {
-        if ([otherGestureRecognizer.delegate isKindOfClass:NSClassFromString(@"_FDFullscreenPopGestureRecognizerDelegate")]) {
-            return YES;
-        }
-    }
-    return NO;
-}
-```
+For horizontal paging, let the scroll view pan take priority until it reaches its leading boundary. At that boundary, let the fullscreen pop gesture take priority. The [demo scroll view](FDFullscreenPopGestureDemo/FDFullscreenPopGestureDemo/FDDemoScrollView.m) identifies the pop gesture using `fd_fullscreenPopGestureRecognizer` and accounts for adjusted content insets and right-to-left layouts.
 
 # Installation
 
-Use CocoaPods  
+Use CocoaPods with a local checkout of this fork:
 
 ``` ruby
-pod 'FDFullscreenPopGesture', '1.1'
+pod 'FDFullscreenPopGesture', :path => '../FDFullscreenPopGesture'
 ```
 # Release Notes
 
