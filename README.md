@@ -9,7 +9,7 @@ A UINavigationController category that enables fullscreen swipe-to-pop on iOS 15
 
 # Usage
 
-Add the two library files to your target to enable fullscreen pop automatically on navigation controllers.
+Link the library to your app target to enable fullscreen pop automatically on navigation controllers. You can also add the two library files directly to your target.
 
 To disable this pop gesture of a navigation controller:  
 
@@ -53,6 +53,22 @@ The default is **NO**. Set `navigationController.fd_viewControllerBasedNavigatio
 For horizontal paging, let the scroll view pan take priority until it reaches its leading boundary. At that boundary, let the fullscreen pop gesture take priority. The [demo scroll view](FDFullscreenPopGestureDemo/FDFullscreenPopGestureDemo/FDDemoScrollView.m) identifies the pop gesture using `fd_fullscreenPopGestureRecognizer` and accounts for adjusted content insets and right-to-left layouts.
 
 # Installation
+
+## Swift Package Manager
+
+In Xcode, choose **File → Add Package Dependencies**, enter the [fork repository URL](https://github.com/DaverZhou/FDFullscreenPopGesture.git), and select a branch or tag that contains `Package.swift`. Add the `FDFullscreenPopGesture` product to your **app target**. To use a local checkout, choose **Add Local** and select the repository root.
+
+Fullscreen pop is enabled automatically when the library is linked. To access its settings, import the module in Swift or Objective-C.
+
+```swift
+import FDFullscreenPopGesture
+```
+
+```objc
+@import FDFullscreenPopGesture;
+```
+
+## CocoaPods
 
 Use CocoaPods with a local checkout of this fork:
 

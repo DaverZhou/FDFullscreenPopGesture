@@ -78,18 +78,6 @@
                                             <segue destination="qED-Rc-Scn" kind="push" id="dCp-Ow-vMQ"/>
                                         </connections>
                                     </tableViewCell>
-                                    <tableViewCell contentMode="scaleToFill" selectionStyle="default" accessoryType="disclosureIndicator" textLabel="FDB-lb-001" style="IBUITableViewCellStyleDefault" id="FDB-cl-001">
-                                        <tableViewCellContentView key="contentView" contentMode="center" tableViewCell="FDB-cl-001" id="FDB-cv-001">
-                                            <subviews>
-                                                <label opaque="NO" contentMode="left" text="导航栏侧滑验证" id="FDB-lb-001">
-                                                    <fontDescription key="fontDescription" type="system" pointSize="17"/>
-                                                </label>
-                                            </subviews>
-                                        </tableViewCellContentView>
-                                        <connections>
-                                            <segue destination="FDB-vc-001" kind="show" id="FDB-sg-001"/>
-                                        </connections>
-                                    </tableViewCell>
                                 </cells>
                             </tableViewSection>
                         </sections>
@@ -261,23 +249,6 @@
                 <placeholder placeholderIdentifier="IBFirstResponder" id="usc-Cp-bWc" userLabel="First Responder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="94" y="-18"/>
-        </scene>
-        <scene sceneID="FDB-sc-001">
-            <objects>
-                <tableViewController id="FDB-vc-001" customClass="FDNavigationBarDemoViewController" sceneMemberID="viewController">
-                    <tableView key="view" clipsSubviews="YES" contentMode="scaleToFill" alwaysBounceVertical="YES" dataMode="prototypes" style="grouped" id="FDB-tv-001">
-                        <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
-                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <connections>
-                            <outlet property="dataSource" destination="FDB-vc-001" id="FDB-ds-001"/>
-                            <outlet property="delegate" destination="FDB-vc-001" id="FDB-dg-001"/>
-                        </connections>
-                    </tableView>
-                    <navigationItem key="navigationItem" title="导航栏侧滑验证" id="FDB-ni-001"/>
-                </tableViewController>
-                <placeholder placeholderIdentifier="IBFirstResponder" id="FDB-fr-001" sceneMemberID="firstResponder"/>
-            </objects>
-            <point key="canvasLocation" x="1086" y="908"/>
         </scene>
     </scenes>
     <resources>
