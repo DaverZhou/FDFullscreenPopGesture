@@ -11,3 +11,13 @@
 @implementation AppDelegate
 
 @end
+
+@interface FDSceneDelegate : UIResponder <UIWindowSceneDelegate>
+
+@property (nonatomic, strong) UIWindow *window;
+
+@end
+
+@implementation FDSceneDelegate
+
+@end

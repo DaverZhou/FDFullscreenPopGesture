@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9AB632AF426A4ED4801D4011 /* FDNavigationBarDemoViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 9AB632AF426A4ED4801D4012 /* FDNavigationBarDemoViewController.m */; };
 		140C9FF71DAF688C008260D6 /* FDDemoScrollView.m in Sources */ = {isa = PBXBuildFile; fileRef = 140C9FF61DAF688C008260D6 /* FDDemoScrollView.m */; };
 		4894F4201B183DE3009F44D9 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 4894F41F1B183DE3009F44D9 /* main.m */; };
 		4894F4231B183DE3009F44D9 /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 4894F4221B183DE3009F44D9 /* AppDelegate.m */; };
@@ -17,6 +18,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		9AB632AF426A4ED4801D4012 /* FDNavigationBarDemoViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = FDNavigationBarDemoViewController.m; sourceTree = "<group>"; };
 		140C9FF51DAF688C008260D6 /* FDDemoScrollView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FDDemoScrollView.h; sourceTree = "<group>"; };
 		140C9FF61DAF688C008260D6 /* FDDemoScrollView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = FDDemoScrollView.m; sourceTree = "<group>"; };
 		4894F41A1B183DE3009F44D9 /* FDFullscreenPopGestureDemo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FDFullscreenPopGestureDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -66,6 +68,7 @@
 				4894F4221B183DE3009F44D9 /* AppDelegate.m */,
 				140C9FF51DAF688C008260D6 /* FDDemoScrollView.h */,
 				140C9FF61DAF688C008260D6 /* FDDemoScrollView.m */,
+				9AB632AF426A4ED4801D4012 /* FDNavigationBarDemoViewController.m */,
 				4894F4271B183DE3009F44D9 /* Main.storyboard */,
 				4894F42A1B183DE3009F44D9 /* Images.xcassets */,
 				4894F42C1B183DE3009F44D9 /* LaunchScreen.xib */,
@@ -167,6 +170,7 @@
 				4894F4231B183DE3009F44D9 /* AppDelegate.m in Sources */,
 				4894F4461B183E99009F44D9 /* UINavigationController+FDFullscreenPopGesture.m in Sources */,
 				140C9FF71DAF688C008260D6 /* FDDemoScrollView.m in Sources */,
+				9AB632AF426A4ED4801D4011 /* FDNavigationBarDemoViewController.m in Sources */,
 				4894F4201B183DE3009F44D9 /* main.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -232,7 +236,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 8.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -271,7 +275,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 8.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				VALIDATE_PRODUCT = YES;
